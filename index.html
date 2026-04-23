@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>موقع الأذكار</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #27ae60;
+            --bg-color: #f4f7f6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            color: var(--primary-color);
+            line-height: 1.6;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .filter-container {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            max-width: 1000px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        button {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            background-color: white;
+            color: var(--primary-color);
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 0.9rem;
+        }
+
+        button.active, button:hover {
+            background-color: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+        }
+
+        #azkar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border-top: 4px solid var(--accent-color);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card .category-tag {
+            font-size: 0.8rem;
+            color: var(--accent-color);
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .card p {
+            font-size: 1.25rem;
+            margin: 0 0 20px 0;
+            text-align: justify;
+        }
+
+        .card-footer {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+
+        .count-badge {
+            background: #f1f8e9;
+            color: #2e7d32;
+            padding: 4px 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>حصن المسلم</h1>
+        <p>تصفح الأذكار والأدعية بسهولة</p>
+    </header>
+
+    <div class="filter-container" id="filters">
+        <button onclick="filterAzkar('الكل')" class="active">الكل</button>
+    </div>
+
+    <div id="azkar-grid">
+        </div>
+
+    <script>
+        let rawData = []; // البيانات الخام من الملف
+
+        async function fetchAzkar() {
+            try {
+                // تأكد ان اسم ملفك azkar.json موجود في نفس الفولدر
+                const response = await fetch('./azkar.json');
+                rawData = await response.json();
+                
+                renderFilters();
+                displayAll();
+            } catch (error) {
+                console.error("خطأ:", error);
+                document.getElementById('azkar-grid').innerHTML = "تعذر تحميل ملف الأذكار.";
+            }
+        }
+
+        function renderFilters() {
+            const container = document.getElementById('filters');
+            rawData.forEach(cat => {
+                const btn = document.createElement('button');
+                btn.innerText = cat.category;
+                btn.onclick = (e) => {
+                    document.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    displayCategory(cat.category);
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function createCard(zekr, categoryName) {
+            return `
+                <div class="card">
+                    <span class="category-tag">${categoryName}</span>
+                    <p>${zekr.text}</p>
+                    <div class="card-footer">
+                        <span class="count-badge">التكرار: ${zekr.count}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function displayAll() {
+            const grid = document.getElementById('azkar-grid');
+            let html = '';
+            rawData.forEach(cat => {
+                cat.array.forEach(zekr => {
+                    html += createCard(zekr, cat.category);
+                });
+            });
+            grid.innerHTML = html;
+        }
+
+        function displayCategory(categoryName) {
+            const grid = document.getElementById('azkar-grid');
+            if(categoryName === 'الكل') {
+                displayAll();
+                return;
+            }
+            
+            const selectedCat = rawData.find(c => c.category === categoryName);
+            let html = '';
+            selectedCat.array.forEach(zekr => {
+                html += createCard(zekr, selectedCat.category);
+            });
+            grid.innerHTML = html;
+        }
+
+        fetchAzkar();
+    </script>
+</body>
+</html>
